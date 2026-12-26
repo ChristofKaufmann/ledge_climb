@@ -1,0 +1,6 @@
+# If enabled, forward and jump must be held until the player has pulled themself up above the ledge (about half a second); releasing one of them earlier cancels the climb. If disabled, a short press on jump is enough.
+ledge_climb_hold_jump (Hold jump to climb) bool true
+
+# For debugging: logs the position, velocity and keys of every player in every server step, and the parameters of each climb, to the action log (debug.txt or the server log). Produces a lot of log output.
+# Requires: show_advanced
+ledge_climb_trace (Trace climbing for debugging) bool false
