@@ -1,6 +1,6 @@
 # Ledge Climb
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Luanti 5.9+](https://img.shields.io/badge/Luanti-5.9%2B-informational) ![Games: any](https://img.shields.io/badge/games-any-green)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Luanti 5.9+](https://img.shields.io/badge/Luanti-5.9%2B-informational)](https://www.luanti.org/) [![Games: any](https://img.shields.io/badge/games-any-green)](https://content.luanti.org/packages/?type=game)
 
 A Luanti mod that lets players pull themselves up onto ledges that are too high for a normal jump, up to two and a half blocks.
 
