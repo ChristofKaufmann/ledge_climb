@@ -11,6 +11,17 @@ local PANE = pick("xpanes:pane_flat", "xpanes:pane_natural_flat", "mcl_panes:pan
 local WATER = pick("default:water_source", "mcl_core:water_source")
 local TOPSLAB, TOPP2 = SLAB, 20
 if core.registered_nodes["mcl_stairs:slab_stone_top"] then TOPSLAB, TOPP2 = "mcl_stairs:slab_stone_top", 0 end
+-- snow on a block: 1.125 blocks high in Minetest Game, 1.25 (two layers; one is
+-- not solid) in Mineclonia and VoxeLibre
+local SNOW = pick("default:snow", "mcl_core:snow_2")
+local SNOW_HEIGHT = SNOW == "default:snow" and 0.125 or 0.25
+-- layers of one to three eighths of a block, for all games
+local LAYER = {}
+for i = 1, 3 do
+  LAYER[i] = "climbtest:layer" .. i
+  core.register_node(LAYER[i], {tiles = {"blank.png^[noalpha^[colorize:#ddd"}, drawtype = "nodebox", paramtype = "light",
+    node_box = {type = "fixed", fixed = {-0.5, -0.5, -0.5, 0.5, i / 8 - 0.5, 0.5}}})
+end
 local Y = 100
 local function log(m) core.log("action", "[climbtest] " .. m) end
 
@@ -79,6 +90,12 @@ local WALL2 = {{0, STONE}, {1, STONE}}
 -- the edge at z = 0.5 (Minetest Game walks slower than Mineclonia and VoxeLibre)
 local RUN_JUMP = "w@0 space@" .. (core.get_modpath("default") and "1.0" or "0.9")
 local SWIM = "w@0 space@0 -w@1.3"
+-- A row of nodes at height dy, from z1 to z2 straight ahead of the player.
+local function row(dy, z1, z2, name, list)
+  list = list or {}
+  for z = z1, z2 do list[#list + 1] = {0, dy, z, name} end
+  return list
+end
 local scenarios = {
   {name = "wall2", expect = 2, front = WALL2},
   -- lower or unsuitable ledges: a normal jump (it may land on them)
@@ -96,6 +113,19 @@ local scenarios = {
   {name = "fence_on_block", front = {{0, STONE}, {1, FENCE}}},
   {name = "pane_on_block", front = {{0, STONE}, {1, PANE}}},
   {name = "low_ceiling", expect = 0, front = WALL2, extra = {{0, 3, 0, STONE}}},
+  -- a normal jump gets up 1.277 blocks in Minetest Game and 1.247 in Mineclonia
+  -- and VoxeLibre: no climb there. With 1.25, the latter need the climb.
+  {name = "layer_on_block", climb = false, expect = 1.125, hold = 0.8, front = {},
+    extra = row(1, 1, 5, LAYER[1], row(0, 1, 5, STONE))},
+  {name = "layer2_on_block", climb = core.get_modpath("mcl_core") ~= nil, expect = 1.25, hold = 0.8, front = {},
+    extra = row(1, 1, 5, LAYER[2], row(0, 1, 5, STONE))},
+  {name = "snow_on_block", climb = SNOW_HEIGHT == 0.25, expect = 1 + SNOW_HEIGHT, hold = 0.8, front = {},
+    extra = row(1, 1, 5, SNOW, row(0, 1, 5, STONE))},
+  -- the same on both levels: only one block higher
+  {name = "slab_on_both", climb = false, start = 0.5, expect = 1.5, hold = 0.8, front = {},
+    extra = row(0, -1, 0, SLAB, row(1, 1, 5, SLAB, row(0, 1, 5, STONE)))},
+  {name = "snow_on_both", climb = false, start = SNOW_HEIGHT, expect = 1 + SNOW_HEIGHT, hold = 0.8, front = {},
+    extra = row(0, -1, 0, SNOW, row(1, 1, 5, SNOW, row(0, 1, 5, STONE)))},
   -- wading in water one block deep
   {name = "wading_wall2", expect = 2, water = {0}, front = WALL2},
   {name = "wading_wall3", water = {0}, front = {{0, STONE}, {1, STONE}, {2, STONE}}},
@@ -191,6 +221,10 @@ local scenarios = {
   -- jumped up, never climbed (solid ground one block below the ledge in front)
   {name = "stairs_hop", climb = false, expect = 4, at = {0, -1.5}, keys = "w@0 space@0", hold = 3, front = {},
     boxes = {{-3, 1, 3, 1, 0, 0}, {-3, 2, 3, 2, 0, 1}, {-3, 3, 3, 3, 0, 2}, {-3, 4, 3, 6, 0, 3}, {-3, 7, 3, 7, 0, 6}}},
+  -- the same with steps of 1.125 blocks
+  {name = "stairs_hop_high", climb = false, expect = 3.375, at = {0, -1.5}, keys = "w@0 space@0", hold = 3, front = {},
+    boxes = {{-3, 1, 3, 2, 0, 0}, {-3, 3, 3, 4, 0, 1}, {-3, 5, 3, 6, 0, 2}, {-3, 7, 3, 7, 0, 6}},
+    extra = row(1, 1, 2, LAYER[1], row(2, 3, 4, LAYER[2], row(3, 5, 6, LAYER[3])))},
 }
 -- Sprinting (aux1, E by default) exists only in Mineclonia and VoxeLibre:
 -- about 5.7 instead of 4.4 blocks/s. A sprint jump over a gap of four just

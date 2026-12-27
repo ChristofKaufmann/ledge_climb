@@ -7,11 +7,17 @@ local modname = core.get_current_modname()
 ledge_climb = {}
 
 -- Ledge heights (top of the ledge minus the player's feet) that find_ledge
--- looks for by default. MAX_HEIGHT is also how far the hands reach above the
--- water surface when swimming. Jumps (also from the ground) and falls
--- use AIR_REACH and AIR_MIN_HEIGHT.
-local MIN_HEIGHT = 1.1
+-- looks for by default, from what a normal jump reaches (see jump_reach) up to
+-- MAX_HEIGHT, which is also how far the hands reach above the water surface when
+-- swimming. Jumps (also from the ground) and falls use AIR_REACH and
+-- AIR_MIN_HEIGHT.
 local MAX_HEIGHT = 2.1
+-- In the air, the client lifts a player who touches a wall onto it if its top
+-- is at most this far above the feet (LocalPlayer::move; on the ground 0.6).
+-- So a normal jump gets up ledges higher than the jump itself: 1.277 blocks in
+-- Minetest Game, 1.247 in Mineclonia and VoxeLibre (tried out: 1.25 works in
+-- the former only).
+local AIR_STEP = 0.2
 -- In the air, the hands reach this far above the feet: at the top of a normal
 -- jump (feet 1.03 to 1.08 blocks up) ledges up to about 2.85 blocks above the
 -- ground, a slab on a wall two blocks high, but not a wall three blocks high,
@@ -19,8 +25,8 @@ local MAX_HEIGHT = 2.1
 -- about 1.14 (1.9 was tried first and reached 3.04 there). Jumping higher
 -- (jump boost) reaches higher.
 local AIR_REACH = 1.8
--- In the air, the ledge must be higher than the rest of the jump carries the
--- feet, and at least this high above them.
+-- In the air, the ledge must be higher than the rest of the jump gets the
+-- player (with AIR_STEP), and at least this high above the feet.
 local AIR_MIN_HEIGHT = 0.3
 -- Swimming at the surface, heights are measured from the water surface and
 -- lower ledges count too: they cannot be reached by swimming either.
@@ -249,23 +255,44 @@ local function surface_height(node, def)
 	return top
 end
 
--- Whether there is solid ground at node (x, y, z), in front of a ledge with the
--- top at top, at most one block lower than that top: a step that walking or a
--- normal jump gets up, no ledge to climb. Liquids do not count (swimming out
--- needs a climb).
-local function is_step(x, y, z, top)
-	local node = core.get_node_or_nil({x = x, y = y, z = z})
-	local def = node and core.registered_nodes[node.name]
-	if not def or def.walkable == false then
-		return false
+-- Jump speed and gravity of the player as the client applies them (the client
+-- doubles the gravity setting).
+local function jump_physics(player)
+	local o = player:get_physics_override()
+	local speed = (tonumber(core.settings:get("movement_speed_jump")) or 6.5) * (o.jump or 1)
+	local gravity = 2 * (tonumber(core.settings:get("movement_gravity")) or 9.81) * (o.gravity or 1)
+	return speed, math.max(gravity, 0.1)
+end
+
+-- Height of the ledges the player gets up from the ground with a normal jump. At
+-- least a block, so that stairs are no ledges with a reduced jump either.
+local function jump_reach(player)
+	local speed, gravity = jump_physics(player)
+	return math.max(speed ^ 2 / (2 * gravity) + AIR_STEP, 1.01)
+end
+
+-- Whether there is solid ground at node (x, y, z) or the one below, in front of
+-- a ledge with the top at top, at most reach (see jump_reach) lower than that
+-- top: a step that walking or a normal jump gets up, no ledge to climb. Liquids
+-- do not count (swimming out needs a climb).
+local function is_step(x, y, z, top, reach)
+	for ny = y, y - 1, -1 do
+		local node = core.get_node_or_nil({x = x, y = ny, z = z})
+		local def = node and core.registered_nodes[node.name]
+		if not def then
+			return false
+		end
+		if def.walkable ~= false then
+			local surface = surface_height(node, def)
+			return surface ~= nil and ny + surface >= top - reach
+		end
 	end
-	local surface = surface_height(node, def)
-	return surface ~= nil and y + surface >= top - 1.01
+	return false
 end
 
 -- Looks for a climbable ledge in front of the player whose top is above low
--- and at most high (absolute heights; default: more than MIN_HEIGHT and at most
--- MAX_HEIGHT above the player's feet). If several fit, the lowest one counts.
+-- and at most high (absolute heights; default: more than a normal jump reaches
+-- and at most MAX_HEIGHT above the player's feet). If several fit, the lowest one counts.
 -- pos (optional) is the feet position to look from instead of the player's,
 -- e.g. where a jump will have carried the player a moment later. From the
 -- ground, the player must almost touch the wall (REACH), in the air not quite
@@ -275,7 +302,8 @@ end
 -- ledge node, node = ledge node, def = its definition} or nil.
 function ledge_climb.find_ledge(player, low, high, pos)
 	pos = pos or player:get_pos()
-	low = low or pos.y + MIN_HEIGHT
+	local reach = jump_reach(player)
+	low = low or pos.y + reach
 	high = high or pos.y + MAX_HEIGHT
 	-- The direct neighbor in the direction closest to the look direction (at
 	-- most 45 degrees off). Never a diagonal one: that would cut corners.
@@ -307,7 +335,7 @@ function ledge_climb.find_ledge(player, low, high, pos)
 				local target_y = y + surface
 				if target_y > low and target_y <= high
 						-- no step up from solid ground right in front of it
-						and not is_step(px, y - 1, pz, target_y)
+						and not is_step(px, y - 1, pz, target_y, reach)
 						-- room for the player on top of the ledge
 						and is_free({x = fx, y = y + 1, z = fz})
 						and is_free({x = fx, y = y + 2, z = fz})
@@ -384,15 +412,6 @@ end
 
 local function on_ground(pos)
 	return get_solid({x = round(pos.x), y = round(pos.y - 0.1), z = round(pos.z)})
-end
-
--- Jump speed and gravity of the player as the client applies them (the client
--- doubles the gravity setting).
-local function jump_physics(player)
-	local o = player:get_physics_override()
-	local speed = (tonumber(core.settings:get("movement_speed_jump")) or 6.5) * (o.jump or 1)
-	local gravity = 2 * (tonumber(core.settings:get("movement_gravity")) or 9.81) * (o.gravity or 1)
-	return speed, math.max(gravity, 0.1)
 end
 
 local function node_def(x, y, z)
@@ -777,7 +796,7 @@ local function air_bounds(y, vy, gravity)
 		return nil
 	end
 	-- Lower ledges than the rest of the jump reaches are left to the jump.
-	local rise = vy > 0 and vy ^ 2 / (2 * gravity) or 0
+	local rise = vy > 0 and vy ^ 2 / (2 * gravity) + AIR_STEP or 0
 	local low, high = y + math.max(rise, AIR_MIN_HEIGHT), y + AIR_REACH
 	if low < high then
 		return low, high
