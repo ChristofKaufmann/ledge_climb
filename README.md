@@ -6,7 +6,7 @@ A Luanti mod that lets players pull themselves up onto ledges that are too high 
 
 Walk up to a wall that is two blocks high and keep walking towards it while you jump: the player reaches up, pulls themself up and steps onto the ledge in under a second. This works from a running jump over a gap too, and a jump that falls short can still catch the ledge.
 
-![Climbing sequence in Minetest Game](screenshots/climb-sequence.png)
+![Climbing sequence in Minetest Game](screenshots/climb-sequence.webp)
 
 ## Overview
 
