@@ -13,4 +13,5 @@ First release.
 - In multiplayer, the mod accounts for the connection delay, so that climbs start where the player really is.
 - Players whose client hung during a climb are put onto the ledge.
 - Setting `ledge_climb_trace` for debugging (shown only with "Show advanced settings").
+- Description translated into Chinese (simplified and traditional), Dutch, French, German, Italian, Japanese, Polish, Portuguese (Brazil), Russian, Spanish and Ukrainian.
 - API for other mods: `ledge_climb.find_ledge` and `ledge_climb.try_climb`.

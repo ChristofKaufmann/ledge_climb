@@ -51,6 +51,14 @@ The player model reaches up with both arms, pulls up with the body leaning forwa
 - `ledge_climb_hold_jump` (bool, default `true`): forward and jump must be held until the player is above the ledge; releasing them earlier cancels the climb. With `false`, a short press on jump is enough. Read at the start of each climb, so it can be changed while the server runs.
 - `ledge_climb_trace` (bool, default `false`; in the settings menu only with "Show advanced settings"): for debugging, logs the position, velocity and keys of every player in every server step and the parameters of each climb to the action log (`debug.txt` or the server log). Read every server step, e.g. `/set -n ledge_climb_trace true` in the chat, `/set ledge_climb_trace false` to stop.
 
+## Translations
+
+The files `locale/ledge_climb.<language>.tr` translate the mod's description (`mod.conf`). Luanti 5.9 and later shows the translated description in the content list of the main menu, and ContentDB on the package page. The names and explanations of settings (`settingtypes.txt`) cannot be translated, because Luanti looks them up only in its own translations.
+
+The left side of each line must match the English text exactly. When `description` in `mod.conf` changes, change it in every file as well. Keep translated descriptions within 200 characters; ContentDB cuts off the rest.
+
+Corrections and further languages are very welcome: the translations other than German have not been checked by native speakers.
+
 ## Tests
 
 Both scripts run real Luanti clients in virtual X displays and need `Xvfb` and `xdotool`.
