@@ -1,6 +1,6 @@
 # Ledge Climb
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Luanti 5.9+](https://img.shields.io/badge/Luanti-5.9%2B-informational)](https://www.luanti.org/) [![Games: any](https://img.shields.io/badge/games-any-green)](https://content.luanti.org/packages/?type=game)
+[![ContentDB](https://content.luanti.org/packages/ChristofKaufmann/ledge_climb/shields/title/)](https://content.luanti.org/packages/ChristofKaufmann/ledge_climb/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Luanti 5.9+](https://img.shields.io/badge/Luanti-5.9%2B-informational)](https://www.luanti.org/) [![Games: any](https://img.shields.io/badge/games-any-green)](https://content.luanti.org/packages/?type=game)
 
 A Luanti mod that lets players pull themselves up onto ledges that are too high for a normal jump, up to two and a half blocks.
 
@@ -30,7 +30,9 @@ Works with Minetest Game, Mineclonia, VoxeLibre and other games whose player mod
 
 ## Installation
 
-Copy or clone this folder into the `mods` folder of your Luanti user directory and enable the mod for your world.
+In the main menu of Luanti, open *Content → Browse online content*, search for "Ledge Climb" and install it. Then enable the mod for your world.
+
+Alternatively, copy or clone this folder into the `mods` folder of your Luanti user directory.
 
 ## More
 
